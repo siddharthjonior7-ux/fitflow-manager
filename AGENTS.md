@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App structure decisions
+- Keep the staff sign-in and password recovery pages public at top-level TanStack routes; private gym records remain protected by database RLS because route visibility alone is not authorization.
