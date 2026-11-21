@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Dumbbell, KeyRound, Mail, MessageCircle, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
@@ -24,8 +25,10 @@ export const Route = createFileRoute("/")({
 
 type SignInMethod = "email" | "phone";
 type PageMode = "signin" | "signup";
+type StaffSession = { email: string; name: string; roles: string[] };
 
 function StaffAccessPage() {
+  const queryClient = useQueryClient();
   const [method, setMethod] = useState<SignInMethod>("email");
   const [mode, setMode] = useState<PageMode>("signin");
   const [phoneStep, setPhoneStep] = useState<"number" | "code">("number");
@@ -35,6 +38,47 @@ function StaffAccessPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
+  const [staffSession, setStaffSession] = useState<StaffSession | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadStaffSession = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (!mounted) return;
+      if (error || !data.user) {
+        setStaffSession(null);
+        setCheckingSession(false);
+        return;
+      }
+      const user = data.user;
+      const [profileResult, rolesResult] = await Promise.all([
+        supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", user.id),
+      ]);
+      if (!mounted) return;
+      if (profileResult.error || rolesResult.error || !rolesResult.data?.length) {
+        setStaffSession(null);
+      } else {
+        setStaffSession({
+          email: user.email ?? user.phone ?? "Staff account",
+          name: profileResult.data?.full_name || user.email || "Staff member",
+          roles: rolesResult.data.map((row) => row.role),
+        });
+      }
+      setCheckingSession(false);
+    };
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED" && event !== "PASSWORD_RECOVERY") return;
+      queueMicrotask(() => { void loadStaffSession(); });
+    });
+    void loadStaffSession();
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   async function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,6 +100,7 @@ function StaffAccessPage() {
         });
         if (error) throw error;
         if (data.session) {
+          await revokeUnapprovedSession();
           toast.success("Account created. Gym access will be available after the owner assigns your staff role.");
         } else {
           toast.success("Check your email to confirm your staff account. The owner must assign your role before gym access.");
@@ -65,20 +110,19 @@ function StaffAccessPage() {
 
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw error;
-      const { data: sessionData } = await supabase.auth.getSession();
-      const userId = sessionData.session?.user.id;
-      if (!userId) throw new Error("Sign-in succeeded but no active session was found.");
-      const { data: roleRows, error: roleError } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId);
-      if (roleError) throw roleError;
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) throw userError ?? new Error("No active staff account was found.");
+      const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role").eq("user_id", userData.user.id);
+      if (roleError) {
+        await revokeUnapprovedSession();
+        throw roleError;
+      }
       if (!roleRows?.length) {
-        await supabase.auth.signOut();
+        await revokeUnapprovedSession();
         toast.error("Your account is not yet approved for gym access. Ask the owner to assign your staff role.");
         return;
       }
-      toast.success("You’re signed in. The gym workspace is being prepared.");
+      toast.success("You’re signed in to MARVEL FITNESS.");
     } catch (error) {
       toast.error(messageFor(error, "We couldn’t complete sign-in."));
     } finally {
@@ -117,13 +161,15 @@ function StaffAccessPage() {
     try {
       const { error } = await supabase.auth.verifyOtp({ phone: `+91${normalizedPhone}`, token: otp.trim(), type: "sms" });
       if (error) throw error;
-      const { data: sessionData } = await supabase.auth.getSession();
-      const userId = sessionData.session?.user.id;
-      if (!userId) throw new Error("Verification succeeded but no active session was found.");
-      const { data: roles, error: roleError } = await supabase.from("user_roles").select("role").eq("user_id", userId);
-      if (roleError) throw roleError;
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) throw userError ?? new Error("No active staff account was found.");
+      const { data: roles, error: roleError } = await supabase.from("user_roles").select("role").eq("user_id", userData.user.id);
+      if (roleError) {
+        await revokeUnapprovedSession();
+        throw roleError;
+      }
       if (!roles?.length) {
-        await supabase.auth.signOut();
+        await revokeUnapprovedSession();
         toast.error("Your account is not yet approved for gym access. Ask the owner to assign your staff role.");
         return;
       }
@@ -135,10 +181,20 @@ function StaffAccessPage() {
     }
   }
 
-  async function signOut() {
+  async function revokeUnapprovedSession() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     const { error } = await supabase.auth.signOut();
-    if (error) toast.error(error.message);
-    else toast.success("You’ve signed out.");
+    if (error) throw error;
+  }
+
+  async function signOut() {
+    try {
+      await revokeUnapprovedSession();
+      toast.success("You’ve signed out.");
+    } catch (error) {
+      toast.error(messageFor(error, "We couldn’t sign you out."));
+    }
   }
 
   return (
@@ -195,15 +251,30 @@ function StaffAccessPage() {
             </div>
 
             <div className="grid grid-cols-2 border-b border-border" role="tablist" aria-label="Sign-in method">
-              <button type="button" role="tab" aria-selected={method === "email"} onClick={() => { setMethod("email"); setPhoneStep("number"); }} className={`flex min-h-11 items-center justify-center gap-2 border-b-2 text-sm font-semibold transition-colors ${method === "email" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+              <Button type="button" variant="ghost" role="tab" aria-selected={method === "email"} onClick={() => { setMethod("email"); setPhoneStep("number"); }} className={`h-11 rounded-none border-b-2 text-sm font-semibold transition-colors ${method === "email" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
                 <Mail className="size-4" aria-hidden="true" /> Email
-              </button>
-              <button type="button" role="tab" aria-selected={method === "phone"} onClick={() => { setMethod("phone"); setMode("signin"); }} className={`flex min-h-11 items-center justify-center gap-2 border-b-2 text-sm font-semibold transition-colors ${method === "phone" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+              </Button>
+              <Button type="button" variant="ghost" role="tab" aria-selected={method === "phone"} onClick={() => { setMethod("phone"); setMode("signin"); }} className={`h-11 rounded-none border-b-2 text-sm font-semibold transition-colors ${method === "phone" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
                 <MessageCircle className="size-4" aria-hidden="true" /> Mobile code
-              </button>
+              </Button>
             </div>
 
-            {method === "email" ? (
+            {checkingSession ? (
+              <div className="flex min-h-56 items-center justify-center text-sm text-muted-foreground">Checking staff access…</div>
+            ) : staffSession ? (
+              <div className="space-y-5 pt-6">
+                <div className="flex items-center gap-3 border border-border bg-background p-4">
+                  <span className="flex size-10 shrink-0 items-center justify-center border border-primary/40 bg-primary/10 text-primary"><ShieldCheck className="size-5" aria-hidden="true" /></span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-foreground">{staffSession.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{staffSession.email}</p>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground">Staff role: <span className="font-semibold capitalize text-foreground">{staffSession.roles.join(" · ")}</span></p>
+                <div className="border-t border-border pt-4 text-xs leading-5 text-muted-foreground">Your account is verified for staff access. Member and payment tools will appear as they are completed.</div>
+                <Button type="button" variant="outline" className="w-full" onClick={() => void signOut()}>Sign out</Button>
+              </div>
+            ) : method === "email" ? (
               <form onSubmit={submitEmail} className="space-y-4 pt-6">
                 {mode === "signup" && (
                   <>
@@ -282,7 +353,6 @@ function StaffAccessPage() {
             <span className="size-1 rounded-full bg-border" />
             <span>India · ₹</span>
           </div>
-          <div className="sr-only"><button type="button" onClick={signOut}>Sign out</button></div>
         </div>
       </section>
     </main>
