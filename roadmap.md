@@ -3,10 +3,12 @@
 - [x] Read the complete uploaded MARVEL FITNESS specification.
 - [x] Confirm staff profiles should include name and phone.
 - [x] Present and get approval for the Stage 1 plan before implementation.
-- [ ] Stage 1: Finish staff sign-in and reset screens; confirm database seed/access checks.
-- [ ] Assign the owner role only after the user supplies the exact sign-in email.
-- [ ] Stage 2: Membership plans, pricing, member registration, and management.
-- [ ] Stage 3: Fees and payments.
-- [ ] Stage 4: Dashboard, renewals, and reports.
-- [ ] Stage 5: WhatsApp click-to-chat, then Cloud API structure.
-- [ ] Stage 6: Test all 12 specified scenarios.
+- [x] Stage 1: Create secured gym tables and roles, seed plans/settings, and build staff sign-in and password reset pages.
+- [x] Verify seeded prices and row protection; regression checks pass (11 tests).
+- [ ] Assign the owner role after the user supplies the exact sign-in email; they said they will provide it.
+- [ ] Enable phone-code sign-in after an SMS provider is configured; provider setup is not available yet.
+- [ ] Stage 2: Membership plans, pricing, and member management; waiting for the user's "continue".
+- [ ] Stage 3: Fees and payments; begins after Stage 2.
+- [ ] Stage 4: Dashboard, renewals, and reports; begins after Stage 3.
+- [ ] Stage 5: WhatsApp click-to-chat, then Cloud API structure; begins after Stage 4.
+- [ ] Stage 6: Test all 12 specified scenarios; begins after Stage 5.
