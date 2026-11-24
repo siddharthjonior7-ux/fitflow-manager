@@ -532,6 +532,24 @@ export type Database = {
     }
     Functions: {
       assign_owner_by_email: { Args: { _email: string }; Returns: string }
+      register_member_with_membership: {
+        Args: {
+          p_address: string
+          p_age: number
+          p_discount: number
+          p_email: string
+          p_emergency_contact: string
+          p_full_name: string
+          p_gender: Database["public"]["Enums"]["member_gender"]
+          p_joining_date: string
+          p_mobile: string
+          p_notes: string
+          p_plan_id: string
+          p_start_date: string
+          p_whatsapp_consent: boolean
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "owner" | "receptionist"

@@ -31,3 +31,4 @@ use the editor.
 
 ## App structure decisions
 - Keep the staff sign-in and password recovery pages public at top-level TanStack routes; private gym records remain protected by database RLS because route visibility alone is not authorization.
+- Keep signed-in gym pages under a client-only pathless authentication layout; browser-held sessions cannot be verified during server rendering, and RLS remains the data-access authority.
