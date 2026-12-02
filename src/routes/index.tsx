@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Dumbbell, KeyRound, Mail, MessageCircle, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -271,7 +271,10 @@ function StaffAccessPage() {
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground">Staff role: <span className="font-semibold capitalize text-foreground">{staffSession.roles.join(" · ")}</span></p>
-                <div className="border-t border-border pt-4 text-xs leading-5 text-muted-foreground">Your account is verified for staff access. Member and payment tools will appear as they are completed.</div>
+                <div className="border-t border-border pt-4 text-xs leading-5 text-muted-foreground">Your staff access is ready. Open the gym workspace to manage members and plans.</div>
+                <Button asChild className="w-full">
+                  <Link to="/members">Open gym workspace <ArrowRight className="size-4" aria-hidden="true" /></Link>
+                </Button>
                 <Button type="button" variant="outline" className="w-full" onClick={() => void signOut()}>Sign out</Button>
               </div>
             ) : method === "email" ? (

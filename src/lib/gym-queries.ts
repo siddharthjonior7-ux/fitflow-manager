@@ -1,0 +1,45 @@
+import { queryOptions } from "@tanstack/react-query";
+
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+export type MemberRecord = Database["public"]["Tables"]["members"]["Row"];
+export type MembershipRecord = Database["public"]["Tables"]["memberships"]["Row"];
+export type MembershipPlanRecord = Database["public"]["Tables"]["membership_plans"]["Row"];
+
+export const memberRecordsQueryOptions = () =>
+  queryOptions({
+    queryKey: ["members"],
+    queryFn: async () => {
+      const [membersResult, membershipsResult] = await Promise.all([
+        supabase.from("members").select("*").order("full_name", { ascending: true }),
+        supabase
+          .from("memberships")
+          .select("*")
+          .order("start_date", { ascending: false })
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (membersResult.error) throw membersResult.error;
+      if (membershipsResult.error) throw membershipsResult.error;
+
+      return {
+        members: membersResult.data,
+        memberships: membershipsResult.data,
+      };
+    },
+  });
+
+export const membershipPlansQueryOptions = () =>
+  queryOptions({
+    queryKey: ["membership-plans"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("membership_plans")
+        .select("*")
+        .order("duration_months", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
