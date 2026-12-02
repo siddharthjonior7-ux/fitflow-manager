@@ -27,6 +27,7 @@ export type Database = {
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           currency?: string
@@ -73,6 +74,7 @@ export type Database = {
           updated_at: string
           whatsapp_consent: boolean
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           age?: number | null
@@ -124,6 +126,7 @@ export type Database = {
           price_women: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_months: number
@@ -163,13 +166,14 @@ export type Database = {
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
           discount?: number
           duration_months: number
           end_date: string
-          final_amount?: number | null
+          final_amount?: never
           id?: string
           member_id: string
           original_price: number
@@ -185,7 +189,7 @@ export type Database = {
           discount?: number
           duration_months?: number
           end_date?: string
-          final_amount?: number | null
+          final_amount?: never
           id?: string
           member_id?: string
           original_price?: number
@@ -234,6 +238,7 @@ export type Database = {
           min_days_between: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_send?: boolean
           days_before?: number | null
@@ -264,6 +269,7 @@ export type Database = {
           recorded_by: string | null
           transaction_ref: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -323,6 +329,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -350,6 +357,7 @@ export type Database = {
           previous_membership_id: string | null
           renewed_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -411,6 +419,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -441,6 +450,7 @@ export type Database = {
           status: Database["public"]["Enums"]["message_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           channel: Database["public"]["Enums"]["message_channel"]
@@ -519,6 +529,7 @@ export type Database = {
           plan_name: string | null
           start_date: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "memberships_member_id_fkey"
