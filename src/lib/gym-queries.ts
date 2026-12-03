@@ -11,21 +11,24 @@ export const memberRecordsQueryOptions = () =>
   queryOptions({
     queryKey: ["members"],
     queryFn: async () => {
-      const [membersResult, membershipsResult] = await Promise.all([
+      const [membersResult, membershipsResult, plansResult] = await Promise.all([
         supabase.from("members").select("*").order("full_name", { ascending: true }),
         supabase
           .from("memberships")
           .select("*")
           .order("start_date", { ascending: false })
           .order("created_at", { ascending: false }),
+        supabase.from("membership_plans").select("*").order("duration_months", { ascending: true }),
       ]);
 
       if (membersResult.error) throw membersResult.error;
       if (membershipsResult.error) throw membershipsResult.error;
+      if (plansResult.error) throw plansResult.error;
 
       return {
         members: membersResult.data,
         memberships: membershipsResult.data,
+        plans: plansResult.data,
       };
     },
   });

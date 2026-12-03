@@ -46,6 +46,11 @@ describe("MARVEL FITNESS database foundation", () => {
     expect(migrationSql).toContain("CHECK (mobile ~ '^\\+91[6-9][0-9]{9}$')");
   });
 
+  it("reserves member archiving for the owner role", () => {
+    expect(migrationSql).toContain("Only the owner can archive members");
+    expect(migrationSql).toContain("NOT public.has_role(auth.uid(),'owner')");
+  });
+
   it("keeps payment records append-only and prevents repeated submissions", () => {
     expect(migrationSql).toContain("idempotency_key uuid NOT NULL UNIQUE");
     expect(migrationSql).toContain("CREATE TRIGGER payments_guard_mod BEFORE UPDATE OR DELETE ON public.payments");
