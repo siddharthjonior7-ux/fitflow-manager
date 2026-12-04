@@ -8,7 +8,7 @@
 - [x] Verify seeded prices and row protection; regression checks pass (11 tests).
 - [ ] Assign the owner role after the user supplies the exact sign-in email; they said they will provide it.
 - [ ] Enable phone-code sign-in after an SMS provider is configured; provider setup is not available yet.
-- [ ] Stage 2: Membership plans, pricing, and member management; currently being completed; pause before Stage 3 for the next continuation.
+- [x] Stage 2: Membership plans, pricing, and member management implemented; 16 checks pass. Signed-in end-to-end validation remains unavailable because the user-managed Supabase project cannot mint a test session. Pause before Stage 3 for the next continuation.
 - [ ] Stage 3: Fees and payments; begins after Stage 2.
 - [ ] Stage 4: Dashboard, renewals, and reports; begins after Stage 3.
 - [ ] Stage 5: WhatsApp click-to-chat, then Cloud API structure; begins after Stage 4.
