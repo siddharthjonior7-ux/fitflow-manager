@@ -68,6 +68,10 @@ export function formatInr(amount: number): string {
   return inrFormatter.format(amount);
 }
 
+export function getOutstandingBalance(finalAmount: number, amountPaid: number): number {
+  return Math.max(0, Math.round((finalAmount - amountPaid) * 100) / 100);
+}
+
 export function todayInKolkata(now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",

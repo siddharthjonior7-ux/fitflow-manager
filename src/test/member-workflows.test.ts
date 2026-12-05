@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculateMembershipEndDate,
+  getOutstandingBalance,
   getMembershipPrice,
   normalizeIndianMobile,
   type MembershipPlan,
@@ -30,6 +31,14 @@ describe("MARVEL FITNESS member workflows", () => {
   it("uses the specified one-month men’s and women’s prices", () => {
     expect(getMembershipPrice(oneMonthPlan, "men")).toBe(800);
     expect(getMembershipPrice(oneMonthPlan, "women")).toBe(600);
+  });
+
+  it("keeps the unpaid balance visible after a partial payment", () => {
+    expect(getOutstandingBalance(3500, 1000)).toBe(2500);
+  });
+
+  it("shows no outstanding balance after the full membership amount is received", () => {
+    expect(getOutstandingBalance(3500, 3500)).toBe(0);
   });
 
   it("keeps a one-month membership ending on the day before its anniversary", () => {

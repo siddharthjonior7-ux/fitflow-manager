@@ -6,6 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 export type MemberRecord = Database["public"]["Tables"]["members"]["Row"];
 export type MembershipRecord = Database["public"]["Tables"]["memberships"]["Row"];
 export type MembershipPlanRecord = Database["public"]["Tables"]["membership_plans"]["Row"];
+export type PaymentRecord = Database["public"]["Tables"]["payments"]["Row"];
 
 export const memberRecordsQueryOptions = () =>
   queryOptions({
@@ -44,5 +45,24 @@ export const membershipPlansQueryOptions = () =>
 
       if (error) throw error;
       return data;
+    },
+  });
+
+export const feesQueryOptions = () =>
+  queryOptions({
+    queryKey: ["fees"],
+    queryFn: async () => {
+      const [overviewResult, paymentsResult] = await Promise.all([
+        supabase.from("membership_overview").select("*").order("start_date", { ascending: false }),
+        supabase.from("payments").select("*").order("paid_at", { ascending: false }),
+      ]);
+
+      if (overviewResult.error) throw overviewResult.error;
+      if (paymentsResult.error) throw paymentsResult.error;
+
+      return {
+        memberships: overviewResult.data,
+        payments: paymentsResult.data,
+      };
     },
   });

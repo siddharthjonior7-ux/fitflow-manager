@@ -64,6 +64,7 @@ export function StaffWorkspaceShell({ roles, children }: StaffWorkspaceShellProp
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8" aria-label="Gym workspace">
           <Link to="/members" className={navClass(location.pathname.startsWith("/members"))}>Members</Link>
+          <Link to="/fees" className={navClass(location.pathname.startsWith("/fees"))}>Fees</Link>
           <Link to="/plans" className={navClass(location.pathname.startsWith("/plans"))}>Membership plans</Link>
         </nav>
       </header>
