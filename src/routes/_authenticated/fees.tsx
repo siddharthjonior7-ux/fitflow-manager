@@ -198,7 +198,7 @@ export const Route = createFileRoute("/_authenticated/fees")({
 
 function FeesPage() {
   const queryClient = useQueryClient();
-  const navigate = useNavigate({ from: "/_authenticated/fees" });
+  const navigate = useNavigate({ from: "/fees" });
   const search = Route.useSearch();
   const { data } = useSuspenseQuery(feesQueryOptions());
   const [selectedFee, setSelectedFee] = useState<FeeRecord | null>(null);
